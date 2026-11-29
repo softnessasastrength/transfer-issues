@@ -16,7 +16,7 @@ PRIMARY = {"stops": ("id",), "routes": ("id",), "trips": ("id",),
            "times": ("trip", "seq"), "calendar": ("service",),
            "exceptions": ("service", "date"), "shapes": ("id", "seq"),
            "transfers": ("a", "b")}
-AGENCIES = frozenset(("cttransit", "hartford", "pvta", "amtrak"))
+AGENCIES = frozenset(("cttransit", "hartford", "pvta", "amtrak", "uconn", "seat", "rivervalley"))
 
 
 class NetworkError(ValueError):
@@ -127,8 +127,8 @@ def assemble(catalog, pack_dir, selected, output):
         os.replace(tmp, output)
         return {"selected_agencies": chosen, "counts": counts, "bytes": output.stat().st_size,
                 "sha256": sha256(output), "output": str(output),
-                "limitations": ["No inferred cross-agency transfers", "No pedestrian graph",
-                                "No native routing engine", "Scheduled service only"]}
+                "limitations": ["Cross-agency transfers are calculated at routing time",
+                                "No pedestrian graph included", "Scheduled service only"]}
     finally:
         tmp.unlink(missing_ok=True)
 

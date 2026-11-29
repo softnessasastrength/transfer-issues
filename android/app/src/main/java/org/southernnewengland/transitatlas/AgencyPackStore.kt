@@ -18,7 +18,7 @@ class AgencyPackStore(
 ) {
     companion object {
         private val lock = Any() // Includes Activity recreation/overlapping download threads.
-        private val agencies = setOf("cttransit", "hartford", "pvta", "amtrak")
+        internal val agencies = listOf("cttransit", "hartford", "pvta", "amtrak", "uconn", "seat", "rivervalley")
     }
 
     private fun file(agency: String, suffix: String): File {

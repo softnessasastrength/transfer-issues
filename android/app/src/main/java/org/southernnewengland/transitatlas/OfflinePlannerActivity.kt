@@ -18,7 +18,7 @@ class OfflinePlannerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val folder = File(filesDir, "offline")
-        val agencyFiles = listOf("cttransit", "hartford", "pvta", "amtrak")
+        val agencyFiles = AgencyPackStore.agencies
             .map { File(folder, "$it.sqlite") }.filter { it.isFile }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 20, 20, 20) }
         fun label(text: String, size: Float = 15f) = TextView(this).apply {

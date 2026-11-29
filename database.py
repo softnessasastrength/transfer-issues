@@ -45,7 +45,25 @@ def connections(day):
      if arr>=0 and dep<=172800:result.append((dep,arr,a,b,sd+'|'+trip,route,head,pu,do,seq))
  result.sort(key=lambda x:(x[0],x[9]));return result
 
-def sources():return json.loads((DATA/'sources.json').read_text())
+def sources():
+ registry=DATA/'sources.json'
+ if registry.is_file():return json.loads(registry.read_text())
+ # A unified offline network can be moved and opened as a single SQLite file.
+ try:
+  packed=query("""WITH periods AS (
+   SELECT service,start,end FROM calendar
+   UNION ALL SELECT service,date,date FROM exceptions WHERE type=1
+  ), used_services AS (
+   SELECT DISTINCT routes.feed,trips.service FROM trips JOIN routes ON routes.id=trips.route
+  )
+  SELECT p.agency AS id,MIN(periods.start) AS service_start,MAX(periods.end) AS service_end
+  FROM network_packs p JOIN used_services u ON u.feed=p.agency
+  JOIN periods ON periods.service=u.service GROUP BY p.agency ORDER BY p.agency""")
+ except sqlite3.OperationalError as exc:
+  if 'no such table: network_packs' not in str(exc):raise
+  raise FileNotFoundError(registry) from exc
+ configured={feed['id']:feed for feed in json.loads((ROOT/'config'/'feeds.json').read_text())}
+ return [{**configured.get(row['id'],{}),**row,'status':'imported'} for row in packed]
 
 def annotate_stop(stop):
  code=STATION_CODES.get(stop.get('id'))

@@ -39,6 +39,34 @@ def rows(z,name):
  if not names:return iter(())
  return csv.DictReader(io.TextIOWrapper(z.open(names[0]),encoding='utf-8-sig',newline=''))
 
+def service_date(value):
+ if not value or len(value)!=8 or not value.isascii() or not value.isdigit():
+  raise ValueError('invalid service date')
+ return datetime.date(int(value[:4]),int(value[4:6]),int(value[6:]))
+
+
+def service_calendar(archive,feed):
+ """Validate weekly patterns and exception overrides."""
+ weekly={};exceptions={}
+ try:
+  for row in rows(archive,'calendar'):
+   service=row['service_id'];start=row['start_date'];end=row['end_date']
+   days=[row[day] for day in DAYS]
+   if not service or service in weekly or service_date(start)>service_date(end) or any(day not in ('0','1') for day in days):
+    raise ValueError('invalid or duplicate weekly service')
+   weekly[service]=(start,end,''.join(days))
+  for row in rows(archive,'calendar_dates'):
+   service=row['service_id'];date=row['date'];kind=row['exception_type']
+   service_date(date)
+   if not service or (service,date) in exceptions or kind not in ('1','2'):
+    raise ValueError('invalid or duplicate service exception')
+   exceptions[service,date]=int(kind)
+  if not weekly and not exceptions:raise ValueError('missing service calendar')
+ except (KeyError,ValueError) as exc:
+  raise ValueError(f'{feed}: {exc}') from exc
+ return weekly,exceptions
+
+
 def build(include_optional=False):
  sources=json.loads((DATA/'sources.json').read_text());tmp=DATA/'atlas.build.sqlite';tmp.unlink(missing_ok=True)
  db=sqlite3.connect(tmp);db.executescript('''
@@ -78,7 +106,13 @@ def build(include_optional=False):
     valid[k]=s;db.execute('INSERT INTO stops VALUES(?,?,?,?,?,?,?)',(prefix(k),feed,s['stop_name'],lat,lon,prefix(s.get('parent_station','')) if s.get('parent_station') else '',s.get('wheelchair_boarding','0')))
    except (ValueError,KeyError):r['errors']['invalid_stop_coordinate']=r['errors'].get('invalid_stop_coordinate',0)+1
   routes={x['route_id']:x for x in rows(z,'routes')};trips={x['trip_id']:x for x in rows(z,'trips')}
+  weekly,exceptions=service_calendar(z,feed)
+  services=weekly.keys() | {service for (service,_),kind in exceptions.items() if kind==1}
   trips={k:t for k,t in trips.items() if t['route_id'] in routes and route_is_selected(feed,routes[t['route_id']])}
+  orphaned=sum(t['service_id'] not in services for t in trips.values())
+  if orphaned:
+   r['errors']['unknown_trip_service']=orphaned
+   trips={k:t for k,t in trips.items() if t['service_id'] in services}
   freq={x['trip_id'] for x in rows(z,'frequencies')};r['warnings']['frequency_trips_excluded']=len(freq)
   grouped=collections.defaultdict(list)
   for t in rows(z,'stop_times'):
@@ -117,15 +151,13 @@ def build(include_optional=False):
    if s['shape_id'] in used_shapes:
     lat,lon=float(s['shape_pt_lat']),float(s['shape_pt_lon'])
     db.execute('INSERT INTO shapes VALUES(?,?,?,?)',(prefix(s['shape_id']),int(s['shape_pt_sequence']),lat,lon))
-  cal=list(rows(z,'calendar'));exc=list(rows(z,'calendar_dates'))
-  if not cal and not exc:raise ValueError(feed+' missing service calendar')
-  for c in cal:db.execute('INSERT INTO calendar VALUES(?,?,?,?)',(prefix(c['service_id']),c['start_date'],c['end_date'],''.join(c[d] for d in DAYS)))
-  for e in exc:db.execute('INSERT INTO exceptions VALUES(?,?,?)',(prefix(e['service_id']),e['date'],int(e['exception_type'])))
+  db.executemany('INSERT INTO calendar VALUES(?,?,?,?)',((prefix(service),*pattern) for service,pattern in weekly.items()))
+  db.executemany('INSERT INTO exceptions VALUES(?,?,?)',((prefix(service),date,kind) for (service,date),kind in exceptions.items()))
   for t in rows(z,'transfers'):
    if t.get('from_trip_id') or t.get('to_trip_id') or t.get('from_route_id') or t.get('to_route_id'):
     r['warnings']['scoped_transfer_rules_not_supported']=r['warnings'].get('scoped_transfer_rules_not_supported',0)+1;continue
    db.execute('INSERT INTO transfers VALUES(?,?,?,?)',(prefix(t['from_stop_id']),prefix(t['to_stop_id']),int(t.get('transfer_type') or 0),int(t.get('min_transfer_time') or 0)))
-  dates=[c['start_date'] for c in cal]+[c['end_date'] for c in cal]+[e['date'] for e in exc]
+  dates=[bound for start,end,_ in weekly.values() for bound in (start,end)]+[date for _,date in exceptions]
   source.update(status='imported',service_start=min(dates),service_end=max(dates),scope=coverage_policy(feed).get('description','All valid trips in geographic scope'))
   r['counts']={'stops':len(used_stops),'routes':len(used_routes),'trips':n};db.commit()
  db.executescript('''CREATE INDEX times_trip ON times(trip,seq);CREATE INDEX times_ordinal ON times(trip,ordinal);CREATE INDEX times_stop ON times(stop,dep);CREATE INDEX trips_service ON trips(service);CREATE INDEX shapes_id ON shapes(id,seq);CREATE INDEX exceptions_date ON exceptions(date);

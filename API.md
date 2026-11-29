@@ -29,3 +29,9 @@ Errors use `{"error":"message"}` with HTTP 400 for invalid input, 404 for unknow
 Outing status is deliberately three-state. `verified` means both returned itineraries were forward-checked against active scheduled data, including transfer buffers and estimated walking links. `ruled_out` means the active data was sufficient and records a specific reason such as no outbound inside the budget, no usable return, or too little meeting time. `unknown` means coverage or search completeness prevents a determination. Candidate browsing never assigns a status to stops beyond its reported evaluation limit. `/api/v1/reachability` is unchanged.
 
 Known contract gaps: unified PDF confidence/validation statuses, per-trip provenance/expiry gates, and authenticated persistence. Pagination and the current endpoint-level parameter validation are implemented, but broader schema/fixture coverage is still required before an iOS client depends on v1.
+
+Successful `plan` results include `last_departure_warnings` for transit legs
+with no later published trip on the same route and service date between those
+boarding and alighting stops. Entries contain `leg_index` (zero-based),
+`route`, `departure`, and `service_date`. Successful return itineraries carry
+the same field. A warning describes the loaded timetable for the individual leg.

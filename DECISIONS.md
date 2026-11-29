@@ -1682,3 +1682,14 @@ pack is the documented fallback. Full notes: docs/OFFLINE_MAP_PACK.md.
   stops (Hartford is now `hartford:62`, not `hartford:6`) and
   its times differ from the 2026-11-15 checkpoint under the
   2026-11-16 schedule change.
+
+### 2026-11-29 Eastern Connecticut offline GTFS
+
+Keep the existing `uconn`, `seat` and `rivervalley` namespaces and make all
+three optional selections in the offline pack installer. Keep the single shared
+WRTD/UConn archive and switch River Valley Transit to the requested Trillium URL.
+Reuse local estimated transfer links for the Willimantic and Norwich interchanges.
+The old CTtransit download path returned a non-ZIP response in the verification
+environment, so the registry now uses the working publisher URL. The publisher
+snapshot and limitations are recorded in
+[the Eastern Connecticut verification record](docs/architecture/eastern-ct-gtfs.md).

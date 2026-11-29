@@ -11,7 +11,7 @@ import tempfile
 import os
 
 ROOT = Path(__file__).resolve().parents[1]
-AGENCIES = {"cttransit": "cttransit", "hartford": "hartford", "pvta": "pvta", "amtrak": "amtrak"}
+AGENCIES = ("cttransit", "hartford", "pvta", "amtrak", "uconn", "seat", "rivervalley")
 TABLES = ("stops", "routes", "trips", "times", "calendar", "exceptions", "shapes", "transfers")
 
 
@@ -21,8 +21,8 @@ def build(source, destination):
     if not source.is_file():
         raise FileNotFoundError(source)
     with sqlite3.connect(f"file:{source}?mode=ro", uri=True) as original:
-        for agency, feed in AGENCIES.items():
-            count = original.execute("SELECT COUNT(*) FROM routes WHERE feed=?", (feed,)).fetchone()[0]
+        for agency in AGENCIES:
+            count = original.execute("SELECT COUNT(*) FROM routes WHERE feed=?", (agency,)).fetchone()[0]
             if not count:
                 manifest["missing_agencies"].append(agency)
                 continue
@@ -32,8 +32,8 @@ def build(source, destination):
             try:
                 with sqlite3.connect(tmp) as target:
                     original.backup(target)
-                    target.execute("DELETE FROM routes WHERE feed != ?", (feed,))
-                    target.execute("DELETE FROM stops WHERE feed != ?", (feed,))
+                    target.execute("DELETE FROM routes WHERE feed != ?", (agency,))
+                    target.execute("DELETE FROM stops WHERE feed != ?", (agency,))
                     target.execute("DELETE FROM trips WHERE route NOT IN (SELECT id FROM routes)")
                     target.execute("DELETE FROM times WHERE trip NOT IN (SELECT id FROM trips)")
                     target.execute("DELETE FROM calendar WHERE service NOT IN (SELECT service FROM trips)")

@@ -172,7 +172,7 @@ class PackValidationTests(unittest.TestCase):
         self.assertEqual(pack_inspection(self.root / 'absent')['status'], 'unavailable')
         result = pack_inspection(self.root)
         self.assertEqual(result['status'], 'validated')
-        self.assertEqual(result['unreported'], ['amtrak', 'hartford'])
+        self.assertEqual(result['unreported'], ['amtrak', 'hartford', 'rivervalley', 'seat', 'uconn'])
         self.assertIn('not Android-installed', result['scope'])
         self.mutate("UPDATE times SET stop='missing'")
         self.assertEqual(pack_inspection(self.root)['status'], 'invalid')

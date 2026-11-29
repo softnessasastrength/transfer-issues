@@ -89,16 +89,10 @@ class RiverValleyRegistryTests(unittest.TestCase):
         matches = [f for f in feeds if f['id'] == 'rivervalley']
         self.assertEqual(len(matches), 1)
         entry = matches[0]
-        # The archive the merged agency's GTFS vendor (Trillium)
-        # publishes under the feed's own registered id -- the URL the
-        # Mobility Database registers for this service (mdb-551) and
-        # Transitland's static_current for the Estuary Transit
-        # District feed. A second Trillium URL (rivervalley-ct-us)
-        # serves byte-identical content and is deliberately not
-        # configured: one feed only, never both.
+        # Use the requested publisher URL under the existing namespace.
         self.assertEqual(
             entry['url'],
-            'https://data.trilliumtransit.com/gtfs/ninetown-connecticut-us/ninetown-connecticut-us.zip')
+            'https://data.trilliumtransit.com/gtfs/rivervalley-ct-us/rivervalley-ct-us.zip')
         self.assertIn('estuarytransit.org', entry['official_page'])
         # Official current feed: no unofficial labelling.
         self.assertNotIn('source_status', entry)

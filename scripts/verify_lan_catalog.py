@@ -12,7 +12,7 @@ if __package__:
 else:
     from pack_validation import validate_database
 
-ALLOWED = {"cttransit", "hartford", "pvta", "amtrak"}
+ALLOWED = {"cttransit", "hartford", "pvta", "amtrak", "uconn", "seat", "rivervalley"}
 
 
 def verify(directory: Path) -> dict:

@@ -12,7 +12,7 @@ import shutil
 import sqlite3
 import tempfile
 
-AGENCIES = ("cttransit", "hartford", "pvta", "amtrak")
+AGENCIES = ("cttransit", "hartford", "pvta", "amtrak", "uconn", "seat", "rivervalley")
 POLICIES = ("auto", "ask", "manual")
 
 
