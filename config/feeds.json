@@ -1,7 +1,7 @@
 [
     {
         "id": "cttransit",
-        "url": "https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip",
+        "url": "https://www.cttransit.com/sites/default/files/2026-07/googlect_transit.zip",
         "official_page": "https://www.cttransit.com/about/developers",
         "status": "not_downloaded"
     },
@@ -94,7 +94,7 @@
     },
     {
         "id": "rivervalley",
-        "url": "https://data.trilliumtransit.com/gtfs/ninetown-connecticut-us/ninetown-connecticut-us.zip",
+        "url": "https://data.trilliumtransit.com/gtfs/rivervalley-ct-us/rivervalley-ct-us.zip",
         "official_page": "https://estuarytransit.org/",
         "status": "not_downloaded"
     },

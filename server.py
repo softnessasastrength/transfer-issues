@@ -168,12 +168,15 @@ def handle(path,q):
   fn=routing.latest if kind=='latest' else routing.plan
   result=fn(day,origin,dest,start,deadline,**opts)
   if result.get('found'):
+   result['last_departure_warnings']=routing.last_departure_warnings(day,result['legs'])
    ids={leg[k] for leg in result.get('legs',[]) for k in ('from_stop','to_stop') if k in leg};names={x['id']:x['name'] for x in db.query('SELECT id,name FROM stops WHERE id IN ('+','.join('?' for _ in ids)+')',tuple(ids))} if ids else {};route_ids={leg.get('route') for leg in result.get('legs',[]) if leg.get('route')};route_rows=db.query('SELECT id,short,type,agency FROM routes WHERE id IN ('+','.join('?' for _ in route_ids)+')',tuple(route_ids)) if route_ids else [];result['fare']=fares.for_plan(result,names,{x['id']:x for x in route_rows})
   if return_requested and result['found']:
    ready=result['arrival']+number(q,'visit',3600,0,86400)
    if ready<=deadline:
     result['return']=routing.plan(day,dest,origin,ready,deadline,**opts);result['return']['fare']=fares.for_plan(result['return'],names,{x['id']:x for x in route_rows});result['latest_return']=routing.latest(day,dest,origin,ready,deadline,**opts)
    else:result['return']={'found':False,'message':'Visit ends after the selected return deadline.'}
+  if result.get('return',{}).get('found'):
+   result['return']['last_departure_warnings']=routing.last_departure_warnings(day,result['return']['legs'])
   if opts['route_chain']:
    actual=[]
    for leg in result.get('legs',[]):

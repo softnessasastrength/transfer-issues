@@ -42,10 +42,10 @@ def _scan_route_chain(day,origin,start,deadline,mode,radius,buffer,feeds,destina
   key=(sid,stage)
   if time<arrivals.get(key,INF):
    arrivals[key]=time;paths[key]=path;ready[key]=time+(0 if initial else buffer)
-  for dest,seconds,meters in neighbors(sid,radius,mode):
-   t=time+seconds;key=(dest,stage)
+  for edge in transfer_graph(radius,mode).get(sid,()):
+   dest=edge['to'];t=time+edge['seconds'];key=(dest,stage)
    if t>deadline or t>=arrivals.get(key,INF):continue
-   leg=dict(kind=mode,from_stop=sid,to_stop=dest,departure=time,arrival=t,meters=meters,estimated=True)
+   leg=dict(kind=mode,from_stop=sid,to_stop=dest,departure=time,arrival=t,meters=edge['meters'],estimated=True,transfer_source=edge['source'])
    arrivals[key]=t;paths[key]=path+(leg,);ready[key]=t+(0 if initial else buffer)
 
  relax(origin,-1,start,(),True)
@@ -138,6 +138,24 @@ def plan(day,origin,destination,start,deadline,**opts):
  arr,paths=scan(day,origin,start,deadline,destination=destination,**opts)
  if destination not in arr:return {'found':False,'message':'No itinerary found in the loaded feeds and selected time window. Missing feeds or estimated transfer limits may hide valid journeys.','coverage':coverage(day)}
  legs=list(paths[destination]);return {'found':True,'departure':legs[0]['departure'] if legs else start,'arrival':arr[destination],'legs':legs,'estimated_ground_meters':sum(l.get('meters',0) for l in legs),'coverage':coverage(day),'status':'Scheduled feasibility only; transfers are estimates, not guarantees.'}
+
+def last_departure_warnings(day,legs):
+ """Find transit legs with no later published trip to the same alighting stop."""
+ timetable=connections(day)
+ warnings=[]
+ for index,leg in enumerate(legs):
+  if leg['kind']!='transit':continue
+  service_day=leg['trip'].split('|',1)[0]
+  boarded={}
+  for dep,_,a,b,trip,route,_,pickup,dropoff,ordinal in timetable:
+   if dep<=leg['departure'] or route!=leg['route'] or not trip.startswith(service_day+'|'):continue
+   if boarded.get(trip)==ordinal-1 or (a==leg['from_stop'] and pickup==0):
+    boarded[trip]=ordinal
+    if b==leg['to_stop'] and dropoff==0:break
+  else:
+   warnings.append(dict(leg_index=index,route=leg['route'],departure=leg['departure'],service_date=service_day))
+ return warnings
+
 
 def _latest_binary(day,origin,destination,start,deadline,opts,first):
  """Exact fallback for reverse candidates that fail forward certification."""

@@ -20,7 +20,7 @@ import kotlin.concurrent.thread
 
 /** Local-first test client. LAN access is explicit, never automatic. */
 class MainActivity : Activity() {
-    private val names = listOf("cttransit", "hartford", "pvta", "amtrak")
+    private val names = AgencyPackStore.agencies
     private lateinit var status: TextView
     private lateinit var host: EditText
     private lateinit var checks: Map<String, CheckBox>
@@ -42,7 +42,12 @@ class MainActivity : Activity() {
         outer.addView(TextView(this).apply { text = "Choose networks to install. Only checked agencies download:" })
         checks = names.associateWith { name ->
             CheckBox(this).apply {
-                text = name
+                text = when (name) {
+                    "uconn" -> "WRTD / UConn"
+                    "seat" -> "SEAT"
+                    "rivervalley" -> "River Valley Transit"
+                    else -> name
+                }
                 isChecked = name in listOf("cttransit", "hartford", "pvta", "amtrak")
                 outer.addView(this)
             }

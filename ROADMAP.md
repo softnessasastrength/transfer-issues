@@ -357,3 +357,11 @@ Android tests without failures/errors/skips; successful debug assembly; 100 Pyth
 regressions. See `docs/architecture/android-pack-activation-recovery.md`. Exact-head
 CI and physical Android/process-death/power-loss tests remain separate gates. No
 multi-agency transaction, trusted manifest or complete-offline guarantee is claimed.
+
+### Eastern Connecticut scheduled coverage
+
+WRTD/UConn, SEAT and River Valley Transit use the existing GTFS and SQLite path.
+Keep the shared WRTD/UConn feed under `uconn`. The Hartford to Mohegan Sun
+acceptance case depends on CTtransit 918, WRTD 991 and SEAT 1. Keep separate
+weekday, Saturday, Sunday and holiday cases. Android airplane-mode verification
+remains open. See [the verification record](docs/architecture/eastern-ct-gtfs.md).

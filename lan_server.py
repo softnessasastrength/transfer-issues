@@ -9,11 +9,10 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 from urllib.parse import urlparse
 import server
-from scripts.build_lan_packs import build
+from scripts.build_lan_packs import AGENCIES, build
 
 ROOT = Path(__file__).resolve().parent
 PACKS = ROOT / "build/lan-packs"
-NAMES = {"cttransit", "hartford", "pvta", "amtrak"}
 
 
 class Handler(server.Handler):
@@ -26,7 +25,7 @@ class Handler(server.Handler):
             return self.reply(200, json.loads(file.read_text()))
         if path.startswith("/api/v1/packs/download/"):
             name = path.removeprefix("/api/v1/packs/download/")
-            if name not in NAMES:
+            if name not in AGENCIES:
                 return self.reply(404, {"error": "Unknown agency"})
             catalog = json.loads((PACKS / "catalog.json").read_text())
             entry = catalog["packages"].get(name)
