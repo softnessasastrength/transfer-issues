@@ -36,3 +36,7 @@ Read `docs/architecture/offline-storage-policy.md` before proposing data packagi
 ## User-controlled transit network installation
 
 Read `docs/features/choose-transit-network.md` before implementing onboarding, downloads, package manifests, updates, offline data management or agency discovery. The user selects agencies and explicitly approves initial downloads and any newly required coverage. Auto-update authorization applies only to installed selected networks and disclosed dependencies; never silently add another agency. Shared maps/routing dependencies require a transparent review. Do not claim PVTA or other feed coverage without verified data.
+
+## Simultaneous multi-agent work
+
+Two agents — Ember (Muse) and Codex — may work this repository concurrently under the protocol in `docs/agents/CONCURRENCY.md`. The draft PR is the claim: open a draft PR early and mirror the claim in `docs/agents/WORKBOARD.md` before editing. Work branches carry the agent label as a suffix (`_muse` for Ember, `_codex` for Codex). One agent per branch; never commit to another agent's branch. Read `docs/agents/WORKBOARD.md` at session start, alongside `ROADMAP.md` and the open PR list.
