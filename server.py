@@ -84,12 +84,13 @@ def handle(path,q):
   origin=arg(q,'from');destination=arg(q,'to');names=db.query('SELECT id,name FROM stops WHERE id IN (?,?)',(origin,destination));name_map={x['id']:x['name'] for x in names}
   route=arg(q,'route','')
   if route in ('','hartford:HART'):return fares.hartford_line_fare(name_map.get(origin,''),name_map.get(destination,''))
-  if route=='hartford:SLE':return fares.shore_line_east_fare(name_map.get(origin,''),name_map.get(destination,''))
+  metadata=db.query('SELECT agency,short FROM routes WHERE id=?',(route,)) if route.startswith(('amtrak:','cttransit:')) else []
+  if fares.is_shore_line_east(route,metadata[0]['agency'] if metadata else ''):return fares.shore_line_east_fare(name_map.get(origin,''),name_map.get(destination,''))
   if route.startswith('pvta:'):
    if route.split(':',1)[1]=='B79':return fares.pvta_b79_fare(name_map.get(origin,''),name_map.get(destination,''))
    return fares.pvta_fare_free()
   if route.startswith('cttransit:'):
-   short=route.split(':',1)[1];cls=fares.cttransit_route_class(short)
+   short=(metadata[0].get('short') if metadata else None) or route.split(':',1)[1];cls=fares.cttransit_route_class(short)
    if cls=='express':
     board=arg(q,'from_zone','');exit_zone=arg(q,'to_zone','')
     if not board or not exit_zone:return {'status':'unknown','reason':'CTtransit express fares require from_zone and to_zone (published fare zones A-F).'}

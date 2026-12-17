@@ -10,7 +10,7 @@ class RouteChainTests(unittest.TestCase):
         stops = {sid: dict(id=sid, lat=42.0, lon=-72.0, parent='')
                  for sid in ('a', 'b', 'c')}
         for name, value in (('network', (stops, {}, {})),
-                            ('neighbors', []),
+                            ('transfer_graph', {}),
                             ('coverage', [])):
             mocked = patch.object(routing, name, return_value=value)
             mocked.start()
