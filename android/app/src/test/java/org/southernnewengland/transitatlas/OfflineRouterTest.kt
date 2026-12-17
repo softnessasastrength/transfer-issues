@@ -23,8 +23,19 @@ class OfflineRouterTest {
         assertEquals(listOf("walk", "rail:r"), result.legs.map { it.route })
     }
 
-    @Test fun transferBufferPreventsBoarding() {
-        assertNull(OfflineRouter.plan(fixture(), a.id, c.id, 0, 1200, buffer = 600))
+    @Test fun firstBoardingHasNoTransferBuffer() {
+        assertEquals(900, OfflineRouter.plan(fixture(), a.id, c.id, 0, 1200, buffer = 600)!!.arrival)
+    }
+
+    @Test fun busToRailRequiresWalkAndTransferBuffer() {
+        val origin = OfflineRouter.Stop("ct:origin", "Bus origin", 41.1, -72.0)
+        val bus = OfflineRouter.Link(origin.id, a.id, 100, 240, "ct:t", "ct:r", 1)
+        val data = fixture()
+        val service = data.copy(stops = data.stops + (origin.id to origin),
+            links = listOf(bus) + data.links)
+        assertNull(OfflineRouter.plan(service, origin.id, c.id, 0, 1200, buffer = 301))
+        val caught = OfflineRouter.plan(service, origin.id, c.id, 0, 1200, buffer = 300)
+        assertEquals(listOf("ct:r", "walk", "rail:r"), caught!!.legs.map { it.route })
     }
 
     @Test fun lateArrivalCannotBoard() {

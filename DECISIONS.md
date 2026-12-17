@@ -1682,3 +1682,22 @@ pack is the documented fallback. Full notes: docs/OFFLINE_MAP_PACK.md.
   stops (Hartford is now `hartford:62`, not `hartford:6`) and
   its times differ from the 2026-11-15 checkpoint under the
   2026-11-16 schedule change.
+
+## 2026-12-17 — Connecticut schedule recovery
+
+Started at dev ce6a0c6. The Python baseline passed 332 tests with loopback.
+The 14 initial sandbox errors came from local server setup. No new Python
+dependencies were required. The local Gradle retry resolved plugins with
+the environment proxy but lacked an accepted Android SDK. Use the existing
+Java 17, SDK 35, Gradle 8.9 workflow for compilation and JVM verification.
+
+The first PR run failed the Kotlin shared golden fixture. Keep first-mile
+walks free of transfer buffers on both platforms. Charge a buffer after
+transit, including after walking to the next platform. Test the exact
+boundary. Python ordered scans now retain a separate directed walk search
+per route stage and keep through passengers onboard.
+
+Use publisher agency metadata for Shore Line East inside the Amtrak feed.
+Retain the legacy SLE identifier for older packs. See REGIONAL_COVERAGE.md
+for the December snapshot and rerun instructions. 337 synthetic Python
+tests and the separate six-journey replay passed. Device validation remains open.
