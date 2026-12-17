@@ -9,6 +9,13 @@ priority, not a promise that the feature is complete.
 
 ### Next — mobile and reliability
 
+- **Connecticut transfer validation** — Python ordered journeys and six
+  [schedule checks](REGIONAL_COVERAGE.md#connecticut-recovery-checkpoint-2026-12-17)
+  verified. Next compare native Android results against the same six cases,
+  check station paths on device, and review the 42 untimed UConn/WRTD rows.
+  Recheck agency attribution and calendars when the January CTtransit
+  schedule replaces this snapshot.
+
 - **Android app shell** — IN PROGRESS. Build and install the WebView shell,
   validate Termux loopback and Chromebook LAN flows, add a visible connection
   error/retry state, and document debug/release APK builds. Connection
