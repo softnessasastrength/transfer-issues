@@ -68,6 +68,13 @@ SLE_ONE_WAY = {
 }
 
 
+def is_shore_line_east(route, agency):
+    # Numeric route IDs in the Amtrak compilation can change across releases.
+    return route=='hartford:SLE' or (
+        route.startswith('amtrak:') and (agency or '').strip().casefold()=='shore line east'
+    )
+
+
 def sle_station_key(name):
     value=' '.join(str(name).lower().replace('-', ' ').split())
     # Both New Haven stations (Union Station and State Street) are the
@@ -319,7 +326,7 @@ def for_plan(result, stop_names, route_info=None, express_zones=None):
             fare=hartford_line_fare(stop_names.get(leg['from_stop'],''),stop_names.get(leg['to_stop'],''))
             if fare['status']=='supported':supported.append(fare)
             else:unknown.append(fare['reason'])
-        elif route=='hartford:SLE':
+        elif is_shore_line_east(route, (route_info or {}).get(route, {}).get('agency')):
             new_style=True
             fare=shore_line_east_fare(stop_names.get(leg['from_stop'],''),stop_names.get(leg['to_stop'],''))
             if fare['status']=='supported':supported.append(fare)

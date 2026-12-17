@@ -29,24 +29,39 @@ def transfer_graph(radius,mode):
 def neighbors(sid,radius,mode):
  return [(e['to'],e['seconds'],e['meters']) for e in transfer_graph(radius,mode).get(sid,())]
 
+def _relax_ground(sid,time,path,initial,deadline,mode,radius,buffer,arrivals,paths,ready,stage=None):
+ """Shortest directed walks within one route stage. Charge the buffer once at boarding."""
+ def label(node):
+  return node if stage is None else (node,stage)
+
+ order=itertools.count()
+ heap=[(time,next(order),sid,path)]
+ while heap:
+  at,_,node,current=heapq.heappop(heap)
+  key=label(node)
+  if at>deadline or at>=arrivals.get(key,INF):continue
+  arrivals[key]=at
+  paths[key]=current
+  ready[key]=at+(0 if initial else buffer)
+  for edge in transfer_graph(radius,mode).get(node,()):
+   dest=edge['to']
+   arrival=at+edge['seconds']
+   if arrival>deadline or arrival>=arrivals.get(label(dest),INF):continue
+   leg=dict(kind=mode,from_stop=node,to_stop=dest,departure=at,arrival=arrival,
+            meters=edge['meters'],estimated=True,transfer_source=edge['source'])
+   heapq.heappush(heap,(arrival,next(order),dest,current+(leg,)))
+
 def _scan_route_chain(day,origin,start,deadline,mode,radius,buffer,feeds,destination,route_chain):
  """Keep partial chains separate until every requested route has been used."""
  stops,grid,rules=network()
  if origin not in stops:raise ValueError('Unknown origin stop')
  # A label is (stop, index of the last route used); -1 means no transit yet.
- arrivals={(origin,-1):start};paths={(origin,-1):()};ready={(origin,-1):start}
+ arrivals={};paths={};ready={}
  onboard={}
  complete=len(route_chain)-1
 
  def relax(sid,stage,time,path,initial=False):
-  key=(sid,stage)
-  if time<arrivals.get(key,INF):
-   arrivals[key]=time;paths[key]=path;ready[key]=time+(0 if initial else buffer)
-  for dest,seconds,meters in neighbors(sid,radius,mode):
-   t=time+seconds;key=(dest,stage)
-   if t>deadline or t>=arrivals.get(key,INF):continue
-   leg=dict(kind=mode,from_stop=sid,to_stop=dest,departure=time,arrival=t,meters=meters,estimated=True)
-   arrivals[key]=t;paths[key]=path+(leg,);ready[key]=t+(0 if initial else buffer)
+  _relax_ground(sid,time,path,initial,deadline,mode,radius,buffer,arrivals,paths,ready,stage)
 
  relax(origin,-1,start,(),True)
  for dep,arr,a,b,trip,route,head,pu,do,seq in connections(day):
@@ -62,6 +77,10 @@ def _scan_route_chain(day,origin,start,deadline,mode,radius,buffer,feeds,destina
    elif stage<complete and route==route_chain[stage+1]:next_stage=stage+1
    else:continue
 
+   # A through passenger needs no new boarding or transfer buffer.
+   riding=onboard.get((trip,next_stage))
+   if next_stage!=stage and riding and riding[0]==seq-1:continue
+   if riding and riding[0]==seq:continue
    prev=onboard.get((trip,stage));path=None
    if prev and prev[0]==seq-1:path=prev[1]
    key=(a,stage);rule=rules.get((a,a));minready=ready.get(key,INF)
@@ -83,31 +102,9 @@ def scan(day,origin,start,deadline,mode='walk',radius=500,buffer=300,feeds=(),de
   return _scan_route_chain(day,origin,start,deadline,mode,radius,buffer,feeds,destination,route_chain)
  stops,grid,rules=network()
  if origin not in stops:raise ValueError('Unknown origin stop')
- arrivals={origin:start};paths={origin:()};onboard={};ready={origin:start}
+ arrivals={};paths={};onboard={};ready={}
  def relax(sid,time,path,initial=False):
-  # Dijkstra closure: allow consecutive walking transfers; only improve arrival.
-  order=itertools.count()
-  heap=[(time,next(order),sid,path,initial)]
-  while heap:
-   at,_,node,current,first=heapq.heappop(heap)
-   if at>deadline or at>arrivals.get(node,INF):continue
-   if at<arrivals.get(node,INF):
-    arrivals[node]=at;paths[node]=current
-   elif node not in paths:
-    paths[node]=current
-   ready[node]=min(ready.get(node,INF),at+(0 if first else buffer))
-   for edge in transfer_graph(radius,mode).get(node,()):
-    dest=edge['to'];t=at+edge['seconds']
-    if t>deadline or t>=arrivals.get(dest,INF):continue
-    leg=dict(kind=mode,from_stop=node,to_stop=dest,departure=at,arrival=t,
-             meters=edge['meters'],estimated=True,transfer_source=edge['source'])
-    arrivals[dest]=t;paths[dest]=current+(leg,)
-    # The initial flag travels with the walk closure: stops reached by
-    # first-mile walking from the origin are ready at their arrival time
-    # (no transfer buffer — starting a journey is not a transfer), exactly
-    # as the pre-closure scan behaved. Closures seeded by a transit
-    # alighting keep first=False, so post-transit walks still add buffer.
-    heapq.heappush(heap,(t,next(order),dest,paths[dest],first))
+  _relax_ground(sid,time,path,initial,deadline,mode,radius,buffer,arrivals,paths,ready)
  relax(origin,start,(),True)
  for dep,arr,a,b,trip,route,head,pu,do,seq in connections(day):
   if dep<start:continue
