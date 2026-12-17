@@ -5,12 +5,78 @@ or live operation. A `verified` outing means both legs exist in the loaded
 published timetable; it does not confirm a seat, ticket, pickup, accessibility,
 or a vehicle arriving as scheduled.
 
-## Runnable schedule feeds
+## Connecticut recovery checkpoint, 2026-12-17
+
+All six registry URLs returned HTTP 200 ZIPs and imported with zero reported
+errors. The [CTtransit developer page](https://www.cttransit.com/about/developers)
+links separate Hartford Line and Amtrak downloads. Shore Line East now appears
+in the latter under agency 1230, with 84 trips on route 42948, type 2.
+Selecting only Hartford Line misses this connection. The UConn and WRTD
+services share one publisher label. Counts below are imported schedule
+records across the feed period, not daily frequencies.
+
+| Download | Routes | Trips | Calendar envelope |
+| --- | ---: | ---: | --- |
+| [CTtransit](https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip) | 184 | 20,645 | 2026-08-30 to 2027-01-09 |
+| [Hartford Line](https://ctrides.com/hlgtfs.zip) | 1 | 82 | 2026-10-05 to 2027-10-04 |
+| [Amtrak including Shore Line East](https://content.amtrak.com/content/gtfs/GTFS.zip) | 63 | 2,547 | 2026-12-13 to 2027-12-14 |
+| [River Valley Transit](https://data.trilliumtransit.com/gtfs/ninetown-connecticut-us/ninetown-connecticut-us.zip) | 17 | 933 | 2026-11-03 to 2027-11-30 |
+| [SEAT](https://gtfs.remix.com/seat_preston_ct_us.zip) | 17 | 808 | 2026-06-29 to 2027-06-27 |
+| [UConn and WRTD](https://passio3.com/uconn/passioTransit/gtfs/google_transit.zip) | 28 | 550 | 2025-01-01 to 2027-12-31 |
+
+CTtransit contributed 9,611 used stops, including service on 905, 950,
+921 and local 60. The importer skipped 42 untimed UConn/WRTD rows.
+Separate WRTD route completeness, campus term exceptions and actual station
+access remain unverified. A feed's date envelope does not imply daily service.
+
+### Scheduled journeys on Wednesday, 2026-12-16
+
+Ordered searches used a 350 m radius per walking edge, a five-minute
+transfer buffer and a 22:00 deadline. Walking can span multiple edges.
+All times are Eastern. No realtime data or street graph was used.
+
+| Journey | Scheduled result |
+| --- | --- |
+| Enfield N Main at Enfield St to Hartford Pearl at Trumbull | 905 from 07:03:08 to 07:40 |
+| Hartford Union bus terminal to New Haven Union Ave at Cinque Grn | 950 from 06:00 to 07:16 |
+| Hartford to New Haven Union Station | Hartford Line from 06:31 to 07:18 |
+| West Hartford S Main at Banknorth to New Haven | 60 at 04:57, Hartford at 05:13, estimated 82 s walk, 06:31 train |
+| Hartford to Old Saybrook via New Haven | 06:31 train, estimated 96 s walk at Union, 08:05 Shore Line East to 08:53 |
+| Hartford to New London via New Haven | Same connection, arrive 09:15 |
+
+### Reproduce locally
+
+Use Python 3.12 with timezone data. From the repository root, run
+`python3 -m unittest discover -s tests` with local loopback available.
+The baseline at `ce6a0c6` passed 332 tests. The synthetic corridor tests
+need no downloads. For the separate snapshot check, put the six ZIPs
+named by registry ID into a fresh directory and run the following in Bash.
+
+```bash
+export ATLAS_DATA_DIR=/path/to/six-archives
+python3 - <<'PY'
+import json, os, pathlib
+root = pathlib.Path(os.environ['ATLAS_DATA_DIR'])
+ids = {'cttransit', 'hartford', 'amtrak', 'rivervalley', 'seat', 'uconn'}
+feeds = json.loads(pathlib.Path('config/feeds.json').read_text())
+assert all((root / (i + '.zip')).is_file() for i in ids)
+(root / 'sources.json').write_text(json.dumps([f for f in feeds if f['id'] in ids]))
+PY
+python3 import_gtfs.py
+PYTHONPATH=. python3 tests/ct_snapshot.py
+```
+
+The check compares SHA-256 prefixes before asserting the six journeys.
+Publishers replace archives in place. With different hashes, review the
+new calendars, route IDs, stops and times before updating expectations.
+No downloaded data is committed.
+
+## Earlier feed inventory (December checkpoint takes precedence)
 
 | Service | Evidence and tested state | Limits |
 | --- | --- | --- |
 | CTtransit and Hartford DASH | [CTtransit GTFS](https://www.cttransit.com/about/developers) is already configured. The tested archive contains route `DASH`, 48 trips, and its published stops. | [CTtransit describes regular DASH as weekday service](https://prod2.cttransit.com/services/hartford-dash-shuttle); event service varies. The app uses only dates in the feed. |
-| Hartford Line and Shore Line East | The configured Hartford Line archive has 33 `HART` trips and 40 `SLE` trips; both entered the six-feed smoke database. | The archive types `SLE` as GTFS route type 3 (bus). This is publisher data and may reflect substitution; rail-mode completeness was not established. |
+| Hartford Line and Shore Line East | November archives combined both services. See the December checkpoint above for the split. | Verify agency and route type on each refresh. |
 | Metro-North | [MTA developer resources](https://api.mta.info/) publish a current GTFS archive. Disposable import: 6 routes, 36,909 trips, 14,074 connections on 2026-11-15. | 16,233 scoped transfer rules were excluded by the current importer. Platform/transfer assurance is incomplete. |
 | LIRR | The existing [MTA GTFS source](https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip) is now selected by default. Disposable import: 12 routes, 1,871 trips, 16,678 connections on 2026-11-15. | 344 scoped transfer rules were excluded. The Grand Central interchange in a sample journey is an estimated walk. |
 | MTA NYCT — subway and five bus boroughs | The [MTA developer resources page](https://www.mta.info/developers) links the official archives on rrgtfsfeeds.s3.amazonaws.com. Disposable import 2026-11-16, zero errors on every feed: subway 29 routes / 20,310 trips / 989 stops (the archive carries the Staten Island Railway as route SI, route_type 2 — no separate SIR static feed is published); Bronx 46 / 41,156 / 1,890; Brooklyn 68 / 58,357 / 4,575; Manhattan 41 / 37,872 / 1,823; Queens 40 / 31,199 / 1,422; Staten Island 58 / 16,524 / 1,965. Times Sq-42 St (`mta_subway:127`), Grand Central-42 St (`mta_subway:631`) and the SIR terminus St George (`mta_subway:S31`) resolve; MNR Grand Central → Times Sq plans via the M42 crosstown bus, Grand Central → Flushing rides the 7 to an MTA Bus Company stop, and St George → Tottenville rides the SIR end to end. | Bus editions are quarterly (service to 2027-01-02) — poll for republication. Subway departures are published at platform stops; a parent station returns no departures board of its own. No MTA archive publishes GTFS fares, so MTA itinerary fares remain explicit unknowns in the fare layer. |

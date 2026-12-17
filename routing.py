@@ -34,6 +34,8 @@ def _relax_ground(sid,time,path,initial,deadline,mode,radius,buffer,arrivals,pat
  def label(node):
   return node if stage is None else (node,stage)
 
+ if time>=arrivals.get(label(sid),INF):return
+ pending={sid:time}
  order=itertools.count()
  heap=[(time,next(order),sid,path)]
  while heap:
@@ -46,7 +48,8 @@ def _relax_ground(sid,time,path,initial,deadline,mode,radius,buffer,arrivals,pat
   for edge in transfer_graph(radius,mode).get(node,()):
    dest=edge['to']
    arrival=at+edge['seconds']
-   if arrival>deadline or arrival>=arrivals.get(label(dest),INF):continue
+   if arrival>deadline or arrival>=pending.get(dest,arrivals.get(label(dest),INF)):continue
+   pending[dest]=arrival
    leg=dict(kind=mode,from_stop=node,to_stop=dest,departure=at,arrival=arrival,
             meters=edge['meters'],estimated=True,transfer_source=edge['source'])
    heapq.heappush(heap,(arrival,next(order),dest,current+(leg,)))

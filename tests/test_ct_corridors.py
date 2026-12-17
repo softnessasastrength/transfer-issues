@@ -92,3 +92,9 @@ class ConnecticutJourneys(unittest.TestCase):
                     [dict(id=k, name=v) for k, v in names.items()], [info[route]]]):
                 direct = server.handle('/api/v1/fares', {'from': ['a'], 'to': ['b'], 'route': [route]})
                 self.assertEqual(direct['status'], status)
+
+    def test_direct_express_fare_uses_public_number(self):
+        with patch.object(database, 'query', side_effect=[[], [dict(agency='CTtransit', short='950')]]):
+            result = server.handle('/api/v1/fares', {'route': ['cttransit:16448']})
+        self.assertEqual(result['status'], 'unknown')
+        self.assertIn('from_zone', result['reason'])

@@ -20,4 +20,15 @@ starting. At session end, move your finished rows to "Released / done".
 
 | Agent | Branch / PR | Scope | Outcome |
 | --- | --- | --- | --- |
-| — | — | — | Nothing released yet. |
+| codex | `feat/ct-rail-transfers` / #121 | Python routing and fares | Merged to dev during CI. |
+| codex | `fix/android-ct-first-boarding` / #122 | Android buffer parity, Connecticut replay and documentation | Review pending. Independent overlap with stale #118 (2026-11-26), compare before merging. #119 registry changes remain separate. |
+
+### Agent handoff — 2026-12-17
+
+- Branch / PR — Codex #121 and #122 above. Branches were started before the new naming instructions were read.
+- Scope and authorization — user requested Atlas recovery, CT schedule validation, Android build and review.
+- Files changed — Python routing, server and fares, Kotlin OfflineRouter, regression tests, coverage, decisions and roadmap.
+- Results — [run 50105674992](https://github.com/softnessasastrength/transfer-issues/actions/runs/50105674992) passed Python and Android JVM checks and produced the debug APK. Local six-case replay passed.
+- Untested — device installation, airplane mode, station accessibility and real-time transfers.
+- Sources — see the December checkpoint in REGIONAL_COVERAGE.md for hashes, times and UConn/WRTD gaps.
+- Blockers and next step — compare #118 with #122 before integration. Test the debug APK with user-selected packs on device.
